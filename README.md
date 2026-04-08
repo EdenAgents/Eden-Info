@@ -26,8 +26,7 @@
 
 ```text
 ╭──────────────────────────────────────────────────────────────────╮
-│  Sense -> Process -> Act -> Change Environment -> Sense Again   │
-│  感知 -> 处理 -> 行动 -> 环境变化 -> 再感知                         │
+│  Sense -> Process -> Act -> Change Environment -> Sense Again    │   
 ╰──────────────────────────────────────────────────────────────────╯
 ```
 
@@ -179,6 +178,14 @@ If you want to understand it quickly:
 4. `evolution.py` (iteration and reporting)
 5. `genome.py` + `info_theory.py` (parameter and scoring foundations)
 
+
+
+If API calls are straight lines, Eden-Info tries to be a loop:
+
+Sense -> Process -> Act -> Change Environment -> Sense Again.
+
+
+
 ---
 
 <a id="chinese"></a>
@@ -326,9 +333,6 @@ flowchart TD
 
 ---
 
-If API calls are straight lines, Eden-Info tries to be a loop:
-
-Sense -> Process -> Act -> Change Environment -> Sense Again.
 
 如果说普通调用像一条直线，Eden-Info 希望写成一个环：
 
