@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """
-Eden-Info: 信息论与人工生命 / Information Theory & Artificial Life
+Eden-Info: 信息论与人工生命
 ============================
-An artificial life system that runs immediately.
 一个可以立刻跑的人工生命系统。
 
-Usage / 运行方式:
-    python main.py              # Default: 10 generations / 默认: 10 代进化
-    python main.py --gen 50     # 50 generations / 50 代进化
-    python main.py --demo       # Demo all features / 演示所有功能
-    python main.py --analyze    # Analysis only, no run / 只分析, 不运行
+运行方式:
+    python main.py              # 默认: 10 代进化
+    python main.py --gen 50     # 50 代进化
+    python main.py --demo       # 演示所有功能
+    python main.py --analyze    # 只分析, 不运行
 
-Dependencies / 依赖: pip install numpy
+裕涵, 如果你在看这个:
+- 先跑 python main.py --demo 看看效果
+- 然后读 info_theory.py 的注释, 每个函数都有物理出处
+- 最后读 genome.py 理解为什么需要基因组 (不是设计偏好, 是数学必然)
+
+依赖: pip install numpy
 """
 
 import argparse
@@ -24,6 +28,35 @@ import numpy as np
 # 添加当前目录到路径
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+
+# ╔══════════════════════════════════════════════════════════════╗
+# ║         🔑  API 配置 — 裕涵在这里填写你的密钥               ║
+# ╠══════════════════════════════════════════════════════════════╣
+#
+#  第一步: 把 MODE 改成你想用的后端 (去掉引号里的内容, 重新填)
+#
+#    "simulated"  — 不需要 API, 纯数学模拟 (默认, 先跑这个)
+#    "openai"     — 用 OpenAI GPT
+#    "anthropic"  — 用 Anthropic Claude
+#    "ollama"     — 本地 Ollama (不需要 API Key)
+
+MODE = "simulated"      # ← 改这里
+
+# ── 如果选了 "openai" ──────────────────────────────────────────
+OPENAI_API_KEY  = ""                # ← 填在这里: "sk-..."
+OPENAI_MODEL    = "gpt-4o-mini"    # 可选: "gpt-4o", "gpt-3.5-turbo"
+OPENAI_BASE_URL = "https://api.openai.com/v1"  # 第三方兼容 API 改这里
+
+# ── 如果选了 "anthropic" ───────────────────────────────────────
+ANTHROPIC_API_KEY = ""                           # ← 填在这里: "sk-ant-..."
+ANTHROPIC_MODEL   = "claude-haiku-4-5-20251001"  # 可选: "claude-sonnet-4-6"
+
+# ── 如果选了 "ollama" ──────────────────────────────────────────
+OLLAMA_MODEL = "llama3.2:3b"   # 你已经 pull 下来的模型名
+
+# ╚══════════════════════════════════════════════════════════════╝
+
+from ribosome import build_executor
 from info_theory import (
     shannon_entropy, kl_divergence, mutual_information,
     landauer_cost, compute_atp_cost, eigen_error_threshold,
@@ -37,9 +70,9 @@ from evolution import EvolutionEngine, compute_generation_stats
 
 
 def demo_info_theory():
-    """Demonstrate Information Theory Basics. / 演示信息论基础。"""
+    """演示信息论基础。"""
     print("\n" + "=" * 60)
-    print("  1. Information Theory Basics / 信息论基础 (Shannon, Landauer, Eigen)")
+    print("  1. 信息论基础 (Shannon, Landauer, Eigen)")
     print("=" * 60)
 
     # Shannon 熵
@@ -72,9 +105,9 @@ def demo_info_theory():
 
 
 def demo_genome():
-    """Demonstrate Genome System. / 演示基因组系统。"""
+    """演示基因组系统。"""
     print("\n" + "=" * 60)
-    print("  2. Genome System (Full-Rank Inheritance) / 基因组系统 (满秩遗传)")
+    print("  2. 基因组系统 (满秩遗传)")
     print("=" * 60)
 
     # 创建 Eve
@@ -117,9 +150,9 @@ def demo_genome():
 
 
 def demo_agent():
-    """Demonstrate Agent's Five Operations. / 演示 Agent 的五大操作。"""
+    """演示 Agent 的五大操作。"""
     print("\n" + "=" * 60)
-    print("  3. Agent Five Operations (Information Flow on Graph) / Agent 五大操作 (图上的信息流)")
+    print("  3. Agent 五大操作 (图上的信息流)")
     print("=" * 60)
 
     workspace = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workspace")
@@ -142,17 +175,24 @@ def demo_agent():
     print(f"  读取: bits={result.get('bits_absorbed', 0):.2f}, "
           f"cost={result.get('atp_cost', 0):.3f} ATP")
 
-    # 操作 3: 执行任务
+    # 操作 3: 执行任务 (如果配置了 API Key, 会调用真实 LLM)
+    executor = _get_executor()
     print(f"\n--- 操作 2: 执行任务 (world → agent → world) ---")
+    if executor:
+        print(f"  🔌 核糖体: {MODE} 模式 (调用真实 LLM)")
+    else:
+        print(f"  🔌 核糖体: simulated 模式 (纯数学模拟)")
     for i, task in enumerate([
         "Analyze the structure of DNA",
         "Design a self-replicating system",
         "Find errors in the current architecture",
     ]):
-        result = eve.execute_task(task)
+        result = eve.execute_task(task, executor=executor)
         print(f"  Task {i+1}: fitness={result.get('fitness', 0):.3f}, "
               f"cost={result.get('total_cost', 0):.3f}, "
               f"atp={eve.atp.current:.1f}")
+        if executor and result.get("output"):
+            print(f"  LLM output: {str(result['output'])[:120]}...")
 
     # 操作 4: 自我了结决策
     print(f"\n--- 操作 3: 自我了结决策 ---")
@@ -183,9 +223,9 @@ def demo_agent():
 
 
 def demo_colony():
-    """Demonstrate Colony's Graph Theory Properties. / 演示群落的图论特性。"""
+    """演示群落的图论特性。"""
     print("\n" + "=" * 60)
-    print("  4. Colony (Information Graph + Laplacian Diffusion) / 群落 (信息图 + 拉普拉斯扩散)")
+    print("  4. 群落 (信息图 + 拉普拉斯扩散)")
     print("=" * 60)
 
     workspace = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workspace")
@@ -247,9 +287,9 @@ def demo_colony():
 
 
 def run_evolution(generations: int = 10, verbose: bool = True):
-    """Run Evolution Experiment. / 运行进化实验。"""
+    """运行进化实验。"""
     print("\n" + "=" * 60)
-    print(f"  5. Evolution Experiment ({generations} generations) / 进化实验 ({generations} 代)")
+    print(f"  5. 进化实验 ({generations} 代)")
     print("=" * 60)
 
     workspace = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workspace")
@@ -281,18 +321,59 @@ def run_evolution(generations: int = 10, verbose: bool = True):
     return engine
 
 
+# ══════════════════════════════════════════════════════════════
+#  内部工具: 根据顶部配置构建 executor
+# ══════════════════════════════════════════════════════════════
+
+def _get_executor():
+    """读取顶部配置, 构建并返回 executor。如果 MODE=simulated 返回 None。"""
+    mode = MODE.lower().strip()
+
+    if mode == "openai":
+        if not OPENAI_API_KEY:
+            print("❌ 错误: MODE='openai' 但 OPENAI_API_KEY 为空。")
+            print("   请在文件顶部填写: OPENAI_API_KEY = \"sk-...\"")
+            sys.exit(1)
+        return build_executor(
+            mode="openai",
+            openai_key=OPENAI_API_KEY,
+            openai_model=OPENAI_MODEL,
+            openai_base_url=OPENAI_BASE_URL,
+        )
+
+    elif mode == "anthropic":
+        if not ANTHROPIC_API_KEY:
+            print("❌ 错误: MODE='anthropic' 但 ANTHROPIC_API_KEY 为空。")
+            print("   请在文件顶部填写: ANTHROPIC_API_KEY = \"sk-ant-...\"")
+            sys.exit(1)
+        return build_executor(
+            mode="anthropic",
+            anthropic_key=ANTHROPIC_API_KEY,
+            anthropic_model=ANTHROPIC_MODEL,
+        )
+
+    elif mode == "ollama":
+        return build_executor(
+            mode="ollama",
+            ollama_model=OLLAMA_MODEL,
+        )
+
+    else:
+        return None  # simulated: agent 自己处理
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Eden-Info: Information Theory & Artificial Life / 信息论与人工生命",
+        description="Eden-Info: 信息论与人工生命",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Examples / 示例:
-  python main.py              # Run 10 generations / 运行 10 代进化
-  python main.py --gen 50     # Run 50 generations / 运行 50 代进化
-  python main.py --demo       # Demo all features / 演示所有功能
-  python main.py --analyze    # Show information theory analysis only / 只显示信息论分析
+示例:
+  python main.py              # 运行 10 代进化
+  python main.py --gen 50     # 运行 50 代进化
+  python main.py --demo       # 演示所有功能
+  python main.py --analyze    # 只显示信息论分析
 
-Information Theory Basics / 信息论基础:
+信息论基础:
   Shannon (1948):  H(X) = -Σ p_i log₂ p_i
   Landauer (1961): E ≥ kT·ln2 per bit erased
   Eigen (1971):    μ·L < ln(s)
@@ -301,13 +382,13 @@ Information Theory Basics / 信息论基础:
         """,
     )
     parser.add_argument("--gen", type=int, default=10,
-                        help="Evolution generations (default: 10) / 进化代数 (默认 10)")
+                        help="进化代数 (默认 10)")
     parser.add_argument("--demo", action="store_true",
-                        help="Run full demo / 运行完整演示")
+                        help="运行完整演示")
     parser.add_argument("--analyze", action="store_true",
-                        help="Run information theory analysis only / 只运行信息论分析")
+                        help="只运行信息论分析")
     parser.add_argument("--quiet", action="store_true",
-                        help="Reduce output / 减少输出")
+                        help="减少输出")
 
     args = parser.parse_args()
 
